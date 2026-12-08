@@ -35,13 +35,6 @@ import { UserRole } from '../../core/models/crm.models';
           </button>
         </form>
 
-        <div class="mt-6 p-3.5 rounded-xl bg-navy-50 border border-slate-200 text-xs text-slate-700 space-y-1">
-          <div class="font-semibold text-navy-900">Demo Accounts (Click to autofill):</div>
-          <button type="button" (click)="fillDemo('admin@shreeganeshrealty.in', 'Demo@123')" class="block text-left text-navy-700 hover:underline cursor-pointer">• Company Admin: admin@shreeganeshrealty.in / Demo@123</button>
-          <button type="button" (click)="fillDemo('priya@shreeganeshrealty.in', 'Agent@123')" class="block text-left text-navy-700 hover:underline cursor-pointer">• Sales Agent: priya@shreeganeshrealty.in / Agent@123</button>
-          <button type="button" (click)="fillDemo('superadmin@propertyprocrm.in', 'Admin@123')" class="block text-left text-navy-700 hover:underline cursor-pointer">• Super Admin: superadmin@propertyprocrm.in / Admin@123</button>
-        </div>
-
         <p class="mt-6 text-center text-xs text-slate-600">
           New real estate business? <a routerLink="/auth/register" class="font-semibold text-navy-800 hover:underline">Register Company</a>
         </p>
@@ -58,10 +51,6 @@ export class LoginComponent {
       email: ['', [Validators.required, Validators.email]],
       password: ['', Validators.required]
     });
-  }
-
-  fillDemo(email: string, password: string) {
-    this.form.patchValue({ email, password });
   }
 
   submit() {
