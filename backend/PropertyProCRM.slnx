@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PropertyProCRM.API/PropertyProCRM.API.csproj" />
+    <Project Path="src/PropertyProCRM.Application/PropertyProCRM.Application.csproj" />
+    <Project Path="src/PropertyProCRM.Domain/PropertyProCRM.Domain.csproj" />
+    <Project Path="src/PropertyProCRM.Infrastructure/PropertyProCRM.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PropertyProCRM.Tests/PropertyProCRM.Tests.csproj" />
+  </Folder>
+</Solution>

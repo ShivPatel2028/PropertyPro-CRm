@@ -1,0 +1,22 @@
+@use '@angular/material' as mat;
+@import "tailwindcss";
+
+@theme {
+  --color-navy-900: #0a192f;
+  --color-navy-800: #0f294a;
+  --color-navy-700: #1a3b66;
+  --color-navy-600: #25528a;
+  --color-navy-50: #eff4fb;
+}
+
+html, body {
+  height: 100%;
+  margin: 0;
+  font-family: 'Inter', 'Segoe UI', Roboto, sans-serif;
+  background-color: #f8fafc;
+  color: #0f172a;
+}
+
+.navy-gradient {
+  background: linear-gradient(135deg, #0a192f 0%, #1a3b66 100%);
+}
