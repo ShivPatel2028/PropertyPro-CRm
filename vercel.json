@@ -1,6 +1,7 @@
 {
-  "buildCommand": "cd frontend && npm install && npm run build",
-  "outputDirectory": "frontend/dist/propertypro-crm/browser",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist/propertypro-crm/browser",
+  "framework": "angular",
   "rewrites": [
     { "source": "/(.*)", "destination": "/index.html" }
   ]
