@@ -3,7 +3,18 @@ import { of, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { UserRole } from '../models/crm.models';
 
-const STORE_KEY = 'pp_crm_db_v2';
+const STORE_KEY = 'pp_crm_db_v3';
+const FRESH_START_FLAG = 'pp_fresh_start_v3';
+
+export function resetBrowserToFirstUse() {
+  if (localStorage.getItem(FRESH_START_FLAG)) return;
+  localStorage.removeItem('pp_vercel_demo_db');
+  localStorage.removeItem('pp_crm_db_v2');
+  localStorage.removeItem('pp_access_token');
+  localStorage.removeItem('pp_refresh_token');
+  localStorage.removeItem('pp_user');
+  localStorage.setItem(FRESH_START_FLAG, '1');
+}
 
 function emptyWorkspace() {
   return {
@@ -33,6 +44,7 @@ function headAccount() {
 }
 
 function getDb() {
+  resetBrowserToFirstUse();
   const raw = localStorage.getItem(STORE_KEY);
   let db: any;
   if (raw) {
@@ -49,7 +61,6 @@ function getDb() {
       tenants: [] as any[]
     };
   }
-  localStorage.removeItem('pp_vercel_demo_db');
   if (!db.accounts?.some((a: any) => a.role === UserRole.SuperAdmin || a.email === 'superadmin@propertyprocrm.in')) {
     db.accounts = db.accounts || [];
     db.accounts.push(headAccount());
@@ -112,6 +123,7 @@ function monthStats(leads: any[]) {
 }
 
 export const demoFallbackInterceptor: HttpInterceptorFn = (req, next) => {
+  resetBrowserToFirstUse();
   // Only intercept when running without a live backend URL (e.g. Vercel standalone deployment)
   if (environment.apiUrl) {
     return next(req);
