@@ -110,3 +110,24 @@ public record SuperAdminAnalyticsDto(
     int TotalPropertiesAcrossPlatform,
     int TotalLeadsAcrossPlatform
 );
+
+public record TenantDetailDto(
+    Guid Id,
+    string CompanyName,
+    string Email,
+    string Phone,
+    string? City,
+    string? State,
+    string? ReraNumber,
+    string? GstNumber,
+    TenantStatus Status,
+    string PlanName,
+    DateTime SubscriptionStartsAt,
+    DateTime SubscriptionEndsAt,
+    DateTime CreatedAt,
+    IReadOnlyList<TeamMemberDto> Team,
+    IReadOnlyList<PropertyDto> Properties,
+    IReadOnlyList<LeadDto> Leads,
+    IReadOnlyList<FollowUpDto> FollowUps,
+    IReadOnlyList<SiteVisitDto> SiteVisits
+);

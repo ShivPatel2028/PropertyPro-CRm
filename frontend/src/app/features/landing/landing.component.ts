@@ -46,7 +46,7 @@ import { SubscriptionPlan } from '../../core/models/crm.models';
               Register Your Company Free (14 Days)
             </a>
             <a routerLink="/auth/login" class="px-7 py-3.5 rounded-xl border border-white/30 text-white font-semibold hover:bg-white/10 transition">
-              Live Demo Login
+              Sign In
             </a>
           </div>
         </div>

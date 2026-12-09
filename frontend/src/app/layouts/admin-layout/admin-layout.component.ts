@@ -58,7 +58,7 @@ import { AuthService } from '../../core/services/auth.service';
             }
           } @else {
             <a routerLink="/app/super-admin" routerLinkActive="bg-white/15 text-white font-semibold" (click)="mobileOpen.set(false)" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-200 hover:bg-white/10 transition">
-              <mat-icon class="!text-[20px]">admin_panel_settings</mat-icon> Super Admin Panel
+              <mat-icon class="!text-[20px]">admin_panel_settings</mat-icon> Head Office
             </a>
           }
         </nav>
@@ -83,7 +83,7 @@ import { AuthService } from '../../core/services/auth.service';
             <button class="lg:hidden p-1.5 rounded-lg hover:bg-slate-100" (click)="mobileOpen.set(true)">
               <mat-icon>menu</mat-icon>
             </button>
-            <h1 class="text-base font-semibold text-navy-900">Real Estate Workspace</h1>
+            <h1 class="text-base font-semibold text-navy-900">{{ auth.isSuperAdmin() ? 'Platform Head Office' : 'Real Estate Workspace' }}</h1>
           </div>
           <div class="flex items-center gap-3 text-sm">
             <span class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-navy-50 text-navy-800 border border-slate-200">

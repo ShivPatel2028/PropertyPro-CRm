@@ -8,6 +8,8 @@ public static class DbSeeder
 {
     public static async Task SeedAsync(AppDbContext db)
     {
+        await RemoveDemoCompanyDataAsync(db);
+
         if (!await db.SubscriptionPlans.AnyAsync())
         {
             var plans = new List<SubscriptionPlan>
@@ -82,164 +84,42 @@ public static class DbSeeder
             });
             await db.SaveChangesAsync();
         }
+    }
 
-        if (!await db.Tenants.AnyAsync())
+    /// <summary>
+    /// Removes the previously seeded sample company and all of its dummy operational data.
+    /// Companies created via register keep only the records they add themselves.
+    /// </summary>
+    private static async Task RemoveDemoCompanyDataAsync(AppDbContext db)
+    {
+        var demoTenantIds = await db.Tenants.IgnoreQueryFilters()
+            .Where(t => t.Email == "admin@shreeganeshrealty.in" || t.Slug == "shree-ganesh-realty")
+            .Select(t => t.Id)
+            .ToListAsync();
+
+        if (demoTenantIds.Count == 0)
+            return;
+
+        await db.FollowUps.IgnoreQueryFilters().Where(x => demoTenantIds.Contains(x.TenantId)).ExecuteDeleteAsync();
+        await db.SiteVisits.IgnoreQueryFilters().Where(x => demoTenantIds.Contains(x.TenantId)).ExecuteDeleteAsync();
+        await db.LeadNotes.IgnoreQueryFilters().Where(x => demoTenantIds.Contains(x.TenantId)).ExecuteDeleteAsync();
+        await db.ActivityLogs.IgnoreQueryFilters().Where(x => demoTenantIds.Contains(x.TenantId)).ExecuteDeleteAsync();
+        await db.Leads.IgnoreQueryFilters().Where(x => demoTenantIds.Contains(x.TenantId)).ExecuteDeleteAsync();
+        await db.PropertyImages.IgnoreQueryFilters().Where(x => demoTenantIds.Contains(x.TenantId)).ExecuteDeleteAsync();
+        await db.Properties.IgnoreQueryFilters().Where(x => demoTenantIds.Contains(x.TenantId)).ExecuteDeleteAsync();
+        await db.PaymentTransactions.IgnoreQueryFilters().Where(x => demoTenantIds.Contains(x.TenantId)).ExecuteDeleteAsync();
+
+        var demoUserIds = await db.Users.IgnoreQueryFilters()
+            .Where(u => u.TenantId.HasValue && demoTenantIds.Contains(u.TenantId.Value))
+            .Select(u => u.Id)
+            .ToListAsync();
+
+        if (demoUserIds.Count > 0)
         {
-            var proPlan = await db.SubscriptionPlans.FirstAsync(p => p.Code == "PROFESSIONAL");
-            var tenant = new Tenant
-            {
-                CompanyName = "Shree Ganesh Realty & Developers",
-                Slug = "shree-ganesh-realty",
-                Email = "admin@shreeganeshrealty.in",
-                Phone = "+919820012345",
-                City = "Pune",
-                State = "Maharashtra",
-                ReraNumber = "MAHARERA-A52100012345",
-                GstNumber = "27AABCS1234F1Z5",
-                Status = TenantStatus.Active,
-                SubscriptionPlanId = proPlan.Id,
-                BillingCycle = BillingCycle.Yearly,
-                SubscriptionStartsAt = DateTime.UtcNow,
-                SubscriptionEndsAt = DateTime.UtcNow.AddYears(1)
-            };
-            db.Tenants.Add(tenant);
-            await db.SaveChangesAsync();
-
-            var admin = new User
-            {
-                TenantId = tenant.Id,
-                FullName = "Rajesh Sharma",
-                Email = "admin@shreeganeshrealty.in",
-                Phone = "+919820012345",
-                PasswordHash = BCrypt.Net.BCrypt.HashPassword("Demo@123"),
-                Role = UserRole.CompanyAdmin,
-                IsActive = true
-            };
-
-            var agent = new User
-            {
-                TenantId = tenant.Id,
-                FullName = "Priya Deshmukh",
-                Email = "priya@shreeganeshrealty.in",
-                Phone = "+919820054321",
-                PasswordHash = BCrypt.Net.BCrypt.HashPassword("Agent@123"),
-                Role = UserRole.Agent,
-                IsActive = true
-            };
-            db.Users.AddRange(admin, agent);
-            await db.SaveChangesAsync();
-
-            var prop1 = new Property
-            {
-                TenantId = tenant.Id,
-                Title = "3 BHK Luxury Apartment in Baner",
-                Description = "Spacious east-facing 3 BHK flat with modular kitchen, 2 covered car parks, clubhouse & pool.",
-                PropertyType = PropertyType.Apartment,
-                ListingType = PropertyListingType.Sale,
-                Status = PropertyStatus.Available,
-                Price = 14500000,
-                AreaSqFt = 1650,
-                Bedrooms = 3,
-                Bathrooms = 3,
-                Facing = "East",
-                ReraId = "P52100045678",
-                City = "Pune",
-                Locality = "Baner",
-                FullAddress = "Plot 14, High Street Road, Baner, Pune",
-                PinCode = "411045",
-                CreatedByUserId = admin.Id
-            };
-
-            var prop2 = new Property
-            {
-                TenantId = tenant.Id,
-                Title = "Commercial IT Office Space in Hinjewadi Phase 2",
-                Description = "Grade-A furnished office space ready for immediate lease near Metro Station.",
-                PropertyType = PropertyType.Commercial,
-                ListingType = PropertyListingType.Rent,
-                Status = PropertyStatus.Available,
-                Price = 185000,
-                AreaSqFt = 2400,
-                City = "Pune",
-                Locality = "Hinjewadi",
-                FullAddress = "Tower B, TechPark One, Hinjewadi Phase 2, Pune",
-                PinCode = "411057",
-                CreatedByUserId = admin.Id
-            };
-            db.Properties.AddRange(prop1, prop2);
-            await db.SaveChangesAsync();
-
-            var lead1 = new Lead
-            {
-                TenantId = tenant.Id,
-                CustomerName = "Amit Kulkarni",
-                Phone = "+919811223344",
-                Email = "amit.kulkarni@gmail.com",
-                BudgetMin = 12000000,
-                BudgetMax = 15500000,
-                PreferredLocation = "Baner / Balewadi",
-                InterestedPropertyId = prop1.Id,
-                Source = LeadSource.MagicBricks,
-                Temperature = LeadTemperature.Hot,
-                Status = LeadStatus.SiteVisitScheduled,
-                AssignedToUserId = agent.Id,
-                DealValue = 14500000
-            };
-
-            var lead2 = new Lead
-            {
-                TenantId = tenant.Id,
-                CustomerName = "Sneha Joshi",
-                Phone = "+919899887766",
-                Email = "sneha.joshi@techcorp.in",
-                BudgetMin = 150000,
-                BudgetMax = 200000,
-                PreferredLocation = "Hinjewadi",
-                InterestedPropertyId = prop2.Id,
-                Source = LeadSource.Website,
-                Temperature = LeadTemperature.Warm,
-                Status = LeadStatus.Converted,
-                AssignedToUserId = admin.Id,
-                DealValue = 185000,
-                ConvertedAt = DateTime.UtcNow.AddDays(-3)
-            };
-            db.Leads.AddRange(lead1, lead2);
-            await db.SaveChangesAsync();
-
-            db.FollowUps.Add(new FollowUp
-            {
-                TenantId = tenant.Id,
-                LeadId = lead1.Id,
-                AssignedToUserId = agent.Id,
-                Type = FollowUpType.Call,
-                Status = FollowUpStatus.Pending,
-                ScheduledAt = DateTime.UtcNow.AddHours(4),
-                Notes = "Confirm Saturday morning site visit timing with Amit."
-            });
-
-            db.SiteVisits.Add(new SiteVisit
-            {
-                TenantId = tenant.Id,
-                LeadId = lead1.Id,
-                PropertyId = prop1.Id,
-                AssignedAgentId = agent.Id,
-                ScheduledAt = DateTime.UtcNow.AddDays(1),
-                Status = SiteVisitStatus.Scheduled,
-                AgentNotes = "Bring floor plan brochure and payment schedule."
-            });
-
-            db.ActivityLogs.Add(new ActivityLog
-            {
-                TenantId = tenant.Id,
-                UserId = admin.Id,
-                UserName = admin.FullName,
-                Action = "Converted",
-                EntityType = "Lead",
-                EntityId = lead2.Id,
-                Description = "Converted Sneha Joshi for Hinjewadi Commercial Office Space."
-            });
-
-            await db.SaveChangesAsync();
+            await db.RefreshTokens.Where(r => demoUserIds.Contains(r.UserId)).ExecuteDeleteAsync();
+            await db.Users.IgnoreQueryFilters().Where(u => demoUserIds.Contains(u.Id)).ExecuteDeleteAsync();
         }
+
+        await db.Tenants.IgnoreQueryFilters().Where(t => demoTenantIds.Contains(t.Id)).ExecuteDeleteAsync();
     }
 }

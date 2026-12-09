@@ -122,6 +122,9 @@ export class ApiService {
   getSuperAdminTenants() {
     return this.http.get<ApiResponse<any[]>>(`${this.base}/superadmin/tenants`);
   }
+  getSuperAdminTenant(id: string) {
+    return this.http.get<ApiResponse<any>>(`${this.base}/superadmin/tenants/${id}`);
+  }
   updateTenantStatus(id: string, status: number) {
     return this.http.patch<ApiResponse<string>>(`${this.base}/superadmin/tenants/${id}/status`, status);
   }

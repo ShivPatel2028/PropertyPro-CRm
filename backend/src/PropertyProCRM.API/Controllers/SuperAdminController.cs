@@ -64,6 +64,114 @@ public class SuperAdminController : ControllerBase
         return Ok(ApiResponse<List<TenantSummaryDto>>.Ok(list));
     }
 
+    [HttpGet("tenants/{id:guid}")]
+    public async Task<ActionResult<ApiResponse<TenantDetailDto>>> GetTenant(Guid id, CancellationToken ct)
+    {
+        var tenant = await _db.Tenants
+            .Include(t => t.SubscriptionPlan)
+            .FirstOrDefaultAsync(t => t.Id == id, ct);
+
+        if (tenant is null)
+            return NotFound(ApiResponse<TenantDetailDto>.Fail("Company not found."));
+
+        var team = await _db.Users
+            .Where(u => u.TenantId == id && !u.IsDeleted)
+            .Select(u => new TeamMemberDto(
+                u.Id,
+                u.FullName,
+                u.Email,
+                u.Phone,
+                u.Role,
+                u.IsActive,
+                u.LastLoginAt,
+                _db.Leads.IgnoreQueryFilters().Count(l => !l.IsDeleted && l.AssignedToUserId == u.Id),
+                _db.Leads.IgnoreQueryFilters().Count(l => !l.IsDeleted && l.AssignedToUserId == u.Id && l.Status == LeadStatus.Converted),
+                _db.SiteVisits.IgnoreQueryFilters().Count(v => !v.IsDeleted && v.AssignedAgentId == u.Id && v.Status == SiteVisitStatus.Scheduled)
+            ))
+            .ToListAsync(ct);
+
+        var properties = await _db.Properties.IgnoreQueryFilters()
+            .Where(p => p.TenantId == id && !p.IsDeleted)
+            .Include(p => p.Images)
+            .OrderByDescending(p => p.CreatedAt)
+            .Select(p => new PropertyDto(
+                p.Id, p.Title, p.Description, p.PropertyType, p.ListingType, p.Status,
+                p.Price, p.AreaSqFt, p.Bedrooms, p.Bathrooms, p.Facing, p.ReraId,
+                p.City, p.Locality, p.FullAddress, p.PinCode, p.CreatedAt,
+                p.Images.OrderBy(i => i.SortOrder).Select(i => new PropertyImageDto(i.Id, i.ImageUrl, i.FileName, i.IsPrimary, i.SortOrder)).ToList()
+            ))
+            .ToListAsync(ct);
+
+        var leads = await _db.Leads.IgnoreQueryFilters()
+            .Where(l => l.TenantId == id && !l.IsDeleted)
+            .Include(l => l.InterestedProperty)
+            .Include(l => l.AssignedToUser)
+            .OrderByDescending(l => l.CreatedAt)
+            .Select(l => new LeadDto(
+                l.Id, l.CustomerName, l.Phone, l.Email, l.BudgetMin, l.BudgetMax, l.PreferredLocation,
+                l.InterestedPropertyId, l.InterestedProperty != null ? l.InterestedProperty.Title : null,
+                l.Source, l.Temperature, l.Status,
+                l.AssignedToUserId, l.AssignedToUser != null ? l.AssignedToUser.FullName : null,
+                l.DealValue, l.ConvertedAt, l.CreatedAt
+            ))
+            .ToListAsync(ct);
+
+        var followUps = await _db.FollowUps.IgnoreQueryFilters()
+            .Where(f => f.TenantId == id && !f.IsDeleted)
+            .Include(f => f.Lead)
+            .Include(f => f.AssignedToUser)
+            .OrderByDescending(f => f.ScheduledAt)
+            .Select(f => new FollowUpDto(
+                f.Id, f.LeadId,
+                f.Lead != null ? f.Lead.CustomerName : "",
+                f.Lead != null ? f.Lead.Phone : "",
+                f.AssignedToUserId,
+                f.AssignedToUser != null ? f.AssignedToUser.FullName : "",
+                f.Type, f.Status, f.ScheduledAt, f.CompletedAt, f.Notes, f.Outcome
+            ))
+            .ToListAsync(ct);
+
+        var siteVisits = await _db.SiteVisits.IgnoreQueryFilters()
+            .Where(v => v.TenantId == id && !v.IsDeleted)
+            .Include(v => v.Lead)
+            .Include(v => v.Property)
+            .Include(v => v.AssignedAgent)
+            .OrderByDescending(v => v.ScheduledAt)
+            .Select(v => new SiteVisitDto(
+                v.Id, v.LeadId,
+                v.Lead != null ? v.Lead.CustomerName : "",
+                v.Lead != null ? v.Lead.Phone : "",
+                v.PropertyId,
+                v.Property != null ? v.Property.Title : "",
+                v.Property != null ? v.Property.Locality : "",
+                v.AssignedAgentId,
+                v.AssignedAgent != null ? v.AssignedAgent.FullName : "",
+                v.ScheduledAt, v.Status, v.CustomerFeedback, v.AgentNotes, v.Rating
+            ))
+            .ToListAsync(ct);
+
+        return Ok(ApiResponse<TenantDetailDto>.Ok(new TenantDetailDto(
+            tenant.Id,
+            tenant.CompanyName,
+            tenant.Email,
+            tenant.Phone,
+            tenant.City,
+            tenant.State,
+            tenant.ReraNumber,
+            tenant.GstNumber,
+            tenant.Status,
+            tenant.SubscriptionPlan != null ? tenant.SubscriptionPlan.Name : "",
+            tenant.SubscriptionStartsAt,
+            tenant.SubscriptionEndsAt,
+            tenant.CreatedAt,
+            team,
+            properties,
+            leads,
+            followUps,
+            siteVisits
+        )));
+    }
+
     [HttpPatch("tenants/{id:guid}/status")]
     public async Task<ActionResult<ApiResponse<string>>> ToggleTenantStatus(Guid id, [FromBody] TenantStatus status, CancellationToken ct)
     {
